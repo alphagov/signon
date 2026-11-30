@@ -20,10 +20,10 @@ a user who should remain suspended.
 
 ### Suspend
 
-Suspend all users of the Department of Hats.
+Suspend all users of the Department of Education.
 
 ```sh
-bundle exec rake "suspend_organisation_users['deparment-for-education', 'Incident on 2001-02-03']"
+bundle exec rake "suspend_organisation_users['department-for-education', 'Incident on 2001-02-03']"
 ```
 
 This will suspend all users who belong to that organisation and who are not
@@ -34,7 +34,7 @@ already suspended.
 Unsuspend the users later by providing the same organisation slug and reason.
 
 ```sh
-bundle exec rake "unsuspend_organisation_users['deparment-for-education', 'Incident on 2001-02-03']"
+bundle exec rake "unsuspend_organisation_users['department-for-education', 'Incident on 2001-02-03']"
 ```
 
 This will unsuspend all users who belong to that organisation who were suspended
