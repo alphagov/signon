@@ -46,6 +46,24 @@ namespace :users do
     puts "User account unsuspended"
   end
 
+  desc "Suspend a given organisation's users for a given reason"
+  task :suspend_organisation_users, %i[org_slug reason] => :environment do |_t, args|
+    result = OrganisationUsersSuspender.from(args.org_slug, args.reason).suspend
+
+    result.failure_details(suspending: true).each { |line| warn line }
+    abort "#{result.failed.size} user(s) failed; see the FAILED lines above" unless result.success?
+    puts "#{result.processed} user(s) suspended"
+  end
+
+  desc "Unsuspend a given organisation's users, who were suspended for a given reason"
+  task :unsuspend_organisation_users, %i[org_slug reason] => :environment do |_t, args|
+    result = OrganisationUsersSuspender.from(args.org_slug, args.reason).unsuspend
+
+    result.failure_details(suspending: false).each { |line| warn line }
+    abort "#{result.failed.size} user(s) failed; see the FAILED lines above" unless result.success?
+    puts "#{result.processed} user(s) unsuspended"
+  end
+
   desc "Push user permission information to applications used by the user"
   task push_permissions: :environment do
     User.find_each { |user| PermissionUpdater.perform_on(user) }

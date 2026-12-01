@@ -92,4 +92,78 @@ class UsersTaskTest < ActiveSupport::TestCase
       assert_equal current_otp_secret_key, user.reload.otp_secret_key
     end
   end
+
+  context "#suspend_organisation_users" do
+    setup do
+      @task = Rake::Task["users:suspend_organisation_users"]
+      @organisation = create(:organisation, slug: "department-under-attack")
+      @reason_for_suspension = "Cyber attack on 2026-11-13"
+    end
+
+    teardown do
+      @task.reenable
+    end
+
+    should "delegate to OrganisationUsersSuspender with the organisation and reason" do
+      OrganisationUsersSuspender.expects(:new)
+        .with(organisation: @organisation, reason_for_suspension: @reason_for_suspension)
+        .returns(stub(suspend: OrganisationUsersSuspender::Result.new(processed: 0, failed: [])))
+
+      @task.invoke(@organisation.slug, @reason_for_suspension)
+    end
+
+    should "exit non-zero and name each failed user on stderr when propagation failed" do
+      failure = { id: 123, error: "Redis::CannotConnectError", message: "connection refused", suspended: true }
+      OrganisationUsersSuspender.stubs(:new).returns(stub(suspend: OrganisationUsersSuspender::Result.new(processed: 1, failed: [failure])))
+      _, stderr = capture_io do
+        assert_raises(SystemExit) { @task.invoke(@organisation.slug, @reason_for_suspension) }
+      end
+
+      assert_match(/FAILED User ID 123.*Redis::CannotConnectError/, stderr)
+    end
+
+    should "not delegate when no organisation matches the slug" do
+      OrganisationUsersSuspender.expects(:new).never
+
+      error = assert_raises(ArgumentError) { @task.invoke("no-such-org", @reason_for_suspension) }
+      assert_equal "Organisation not found", error.message
+    end
+  end
+
+  context "#unsuspend_organisation_users" do
+    setup do
+      @task = Rake::Task["users:unsuspend_organisation_users"]
+      @organisation = create(:organisation, slug: "department-formerly-under-attack")
+      @reason_for_suspension = "Cyber attack on 2026-11-13"
+    end
+
+    teardown do
+      @task.reenable
+    end
+
+    should "delegate to OrganisationUsersSuspender with the organisation and reason" do
+      OrganisationUsersSuspender.expects(:new)
+        .with(organisation: @organisation, reason_for_suspension: @reason_for_suspension)
+        .returns(stub(unsuspend: OrganisationUsersSuspender::Result.new(processed: 0, failed: [])))
+
+      @task.invoke(@organisation.slug, @reason_for_suspension)
+    end
+
+    should "exit non-zero and name each failed user on stderr when propagation failed" do
+      failure = { id: 123, error: "Redis::CannotConnectError", message: "connection refused", suspended: true }
+      OrganisationUsersSuspender.stubs(:new).returns(stub(unsuspend: OrganisationUsersSuspender::Result.new(processed: 1, failed: [failure])))
+      _, stderr = capture_io do
+        assert_raises(SystemExit) { @task.invoke(@organisation.slug, @reason_for_suspension) }
+      end
+
+      assert_match(/FAILED User ID 123.*Redis::CannotConnectError/, stderr)
+    end
+
+    should "not delegate when no organisation matches the slug" do
+      OrganisationUsersSuspender.expects(:new).never
+
+      error = assert_raises(ArgumentError) { @task.invoke("no-such-org", @reason_for_suspension) }
+      assert_equal "Organisation not found", error.message
+    end
+  end
 end
