@@ -46,6 +46,6 @@ module ApplicationPermissionsHelper
              )
            end
 
-    "Below, you will only see permissions that you are authorised to manage. You can also #{link}.".html_safe
+    safe_join(["Below, you will only see permissions that you are authorised to manage. You can also ", link, "."])
   end
 end
