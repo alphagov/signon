@@ -196,7 +196,14 @@ class User < ApplicationRecord
   end
 
   def revoke_all_authorisations
-    authorisations.not_revoked.find_each(&:revoke)
+    authorisations.not_revoked.find_each do |a|
+      if a.revoke == false # nil is fine
+        msg = "Could not revoke access token #{a.id} (application #{a.application_id})"
+        raise ActiveRecord::RecordNotSaved.new(msg, a)
+      end
+    end
+
+    true
   end
 
   def grant_application_signin_permission(application)

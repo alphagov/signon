@@ -104,22 +104,24 @@ class UsersTaskTest < ActiveSupport::TestCase
       @task.reenable
     end
 
-    should "delegate to OrganisationUsersSuspender with the organisation and reason" do
+    should "delegate to OrganisationUsersSuspender with the organisation and reason and report the count" do
       OrganisationUsersSuspender.expects(:new)
         .with(organisation: @organisation, reason_for_suspension: @reason_for_suspension)
-        .returns(stub(suspend: OrganisationUsersSuspender::Result.new(processed: 0, failed: [])))
+        .returns(stub(suspend: 3))
 
-      @task.invoke(@organisation.slug, @reason_for_suspension)
+      stdout, = capture_io { @task.invoke(@organisation.slug, @reason_for_suspension) }
+
+      assert_match(/3 user\(s\) suspended/, stdout)
     end
 
-    should "exit non-zero and name each failed user on stderr when propagation failed" do
-      failure = { id: 123, error: "Redis::CannotConnectError", message: "connection refused", suspended: true }
-      OrganisationUsersSuspender.stubs(:new).returns(stub(suspend: OrganisationUsersSuspender::Result.new(processed: 1, failed: [failure])))
-      _, stderr = capture_io do
-        assert_raises(SystemExit) { @task.invoke(@organisation.slug, @reason_for_suspension) }
-      end
+    should "surface a failure from the suspender" do
+      user = create(:user, organisation: @organisation)
+      user.update_column(:name, "")
 
-      assert_match(/FAILED User ID 123.*Redis::CannotConnectError/, stderr)
+      error = assert_raises(OrganisationUsersSuspender::Failure) { @task.invoke(@organisation.slug, @reason_for_suspension) }
+
+      assert_match(/user #{user.id}/, error.message)
+      assert_not user.reload.suspended?
     end
 
     should "not delegate when no organisation matches the slug" do
@@ -141,22 +143,24 @@ class UsersTaskTest < ActiveSupport::TestCase
       @task.reenable
     end
 
-    should "delegate to OrganisationUsersSuspender with the organisation and reason" do
+    should "delegate to OrganisationUsersSuspender with the organisation and reason and report the count" do
       OrganisationUsersSuspender.expects(:new)
         .with(organisation: @organisation, reason_for_suspension: @reason_for_suspension)
-        .returns(stub(unsuspend: OrganisationUsersSuspender::Result.new(processed: 0, failed: [])))
+        .returns(stub(unsuspend: 3))
 
-      @task.invoke(@organisation.slug, @reason_for_suspension)
+      stdout, = capture_io { @task.invoke(@organisation.slug, @reason_for_suspension) }
+
+      assert_match(/3 user\(s\) unsuspended/, stdout)
     end
 
-    should "exit non-zero and name each failed user on stderr when propagation failed" do
-      failure = { id: 123, error: "Redis::CannotConnectError", message: "connection refused", suspended: true }
-      OrganisationUsersSuspender.stubs(:new).returns(stub(unsuspend: OrganisationUsersSuspender::Result.new(processed: 1, failed: [failure])))
-      _, stderr = capture_io do
-        assert_raises(SystemExit) { @task.invoke(@organisation.slug, @reason_for_suspension) }
-      end
+    should "surface a failure from the suspender" do
+      user = create(:suspended_user, organisation: @organisation, reason_for_suspension: @reason_for_suspension)
+      user.update_column(:name, "")
 
-      assert_match(/FAILED User ID 123.*Redis::CannotConnectError/, stderr)
+      error = assert_raises(OrganisationUsersSuspender::Failure) { @task.invoke(@organisation.slug, @reason_for_suspension) }
+
+      assert_match(/user #{user.id}/, error.message)
+      assert user.reload.suspended?
     end
 
     should "not delegate when no organisation matches the slug" do
