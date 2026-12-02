@@ -18,6 +18,11 @@ class ApplicationAccessHelperTest < ActionView::TestCase
         user = create(:user, name: "Gerald")
         assert_equal "Gerald has been granted access to Whitehall.", access_granted_description(@application, user)
       end
+
+      should "escape the user's name" do
+        user = create(:user, name: '<a href="https://example.com">Gerald</a>')
+        assert_equal "&lt;a href=&quot;https://example.com&quot;&gt;Gerald&lt;/a&gt; has been granted access to Whitehall.", access_granted_description(@application, user)
+      end
     end
 
     context "when the application does not exist" do
@@ -37,7 +42,12 @@ class ApplicationAccessHelperTest < ActionView::TestCase
     context "when the user is removing another's access" do
       should "return a message informing them that the other user no longer has access to the application" do
         user = create(:user, name: "Gerald")
-        assert_equal "Gerald's access to Whitehall has been removed.", access_removed_description(@application, user)
+        assert_equal "Gerald&#39;s access to Whitehall has been removed.", access_removed_description(@application, user)
+      end
+
+      should "escape the user's name" do
+        user = create(:user, name: '<a href="https://example.com">Gerald</a>')
+        assert_equal "&lt;a href=&quot;https://example.com&quot;&gt;Gerald&lt;/a&gt;&#39;s access to Whitehall has been removed.", access_removed_description(@application, user)
       end
     end
 
