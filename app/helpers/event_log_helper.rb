@@ -4,14 +4,14 @@ module EventLogHelper
   end
 
   def formatted_message(log)
-    [
+    safe_join([
       formatted_event(log),
       formatted_application(log),
       formatted_initiator(log),
       formatted_trailing_message(log),
       formatted_ip_address(log),
       formatted_user_agent(log),
-    ].join(" ").html_safe
+    ], " ")
   end
 
   def formatted_event(log)
@@ -20,18 +20,18 @@ module EventLogHelper
 
   def formatted_application(log)
     if log.application
-      "for #{content_tag(:strong, log.application.name)}"
+      safe_join(["for", content_tag(:strong, log.application.name)], " ")
     end
   end
 
   def formatted_initiator(log)
     if log.initiator
-      "by #{content_tag(:strong, link_to(log.initiator.name, users_path(filter: log.initiator.email), title: log.initiator.email, class: 'govuk-link'))}"
+      safe_join(["by", content_tag(:strong, link_to(log.initiator.name, users_path(filter: log.initiator.email), title: log.initiator.email, class: "govuk-link"))], " ")
     end
   end
 
   def formatted_trailing_message(log)
-    sanitize(log.trailing_message)
+    log.trailing_message
   end
 
   def formatted_ip_address(log)
