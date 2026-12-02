@@ -1,7 +1,7 @@
 # Suspend all users in an organisation
 
 You might need to suspend all users in an organisation, and later unsuspend
-them. You can do this by invoking rake tasks:
+them. You can do this by invoking the following rake tasks:
 
 * `users:suspend_organisation_users`
 * `users:unsuspend_organisation_users`
@@ -16,6 +16,10 @@ Unsuspension matches it exactly, so use the same string both times: a typo on
 the way back means `0 user(s) unsuspended`, and nothing is resolved. Include the
 date and a short description (`Incident on 2026-11-13`), and use a fresh reason
 for each incident so you don't unsuspend people from an earlier one.
+
+Only run one instance of a task at a time. Two runs for the same organisation at
+once can pick up the same user, who would then get two emails and two event log
+entries.
 
 ## Example
 
@@ -34,6 +38,10 @@ Unsuspend the users later by providing the same organisation slug and reason.
 ```sh
 bundle exec rake "users:unsuspend_organisation_users['department-for-education', 'Incident on 2001-02-03']"
 ```
+
+A run that gets to the end prints how many users it changed, e.g.
+`34 user(s) suspended`. A run that stops early prints only the error (see
+"If a run stops early" below).
 
 ## Suspension
 
@@ -64,23 +72,36 @@ suspension stay revoked, so API integrations must obtain new tokens, and users
 must use the "forgotten password" flow and sign in within seven days before the
 inactivity rule suspends them again.
 
-## Failure
+## If a run stops early
 
-Each user is processed independently, so one failure doesn't stop the run.
-Failures are printed to stderr as `FAILED User ID <id> (...)` lines and the
-task exits non-zero if there were any. To see who an ID is, open
-`/users/<id>/edit`.
+Each user's changes are made as one unit: the suspension, the event log entry,
+the pushes to applications, the forced re-authentication and the email only
+count as done when all of them succeed for that user.
 
-The failure message tells you what to do:
+If anything fails, the task stops at that user, undoes all of their changes,
+and exits non-zero. Users handled before that point are complete. The failing
+user, and everyone after them, are untouched.
 
-- "change did not persist; re-running the task will retry this user": re-run the
-  task with the same arguments. Already processed users are skipped, so this is
-  safe (it's idempotent).
-- "change persisted but was not propagated; push manually": the change was
-  applied in Signon but the user's applications weren't told. From a console,
-  run `PermissionUpdater.perform_on(User.find(<id>))`. Re-running the task will
-  _not_ fix this, because the user has already been persisted.
-- "state unknown": the database was unreachable while reporting. Check the user.
+The error names the user and the underlying problem, and rake prints the
+original error underneath it:
 
-The summary count isn't printed when there are failures. The FAILED lines are
-the record.
+```
+rake aborted!
+OrganisationUsersSuspender::Failure: user 1234 - Redis::CannotConnectError: connection refused
+...
+Caused by:
+Redis::CannotConnectError: connection refused
+```
+
+To resolve it:
+
+1. Fix the cause. A `Validation failed` error means something is wrong with that
+   user's record (e.g. a blank name); correct it at `/users/<id>/edit`. A Redis
+   or database error means a service is down; wait for it to come back.
+2. Re-run the task with the same arguments. Users who were handled before are
+   skipped, so they are not changed, logged or emailed twice. The run carries on
+   from the user that failed.
+
+The count is only printed when a run completes. To see who a stopped run did
+suspend, look for "Account suspended in a bulk job" entries in those users'
+event logs (`/users/<id>/event_logs`).

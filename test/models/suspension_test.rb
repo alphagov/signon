@@ -34,7 +34,7 @@ class SuspensionTest < ActiveSupport::TestCase
 
   should "suspend a user when suspend is true and a reason is given" do
     user = mock
-    user.expects(:suspend).with("A reason")
+    user.expects(:suspend).with("A reason").returns(true)
 
     suspension = Suspension.new(suspend: true, reason_for_suspension: "A reason", user:)
 
@@ -43,11 +43,25 @@ class SuspensionTest < ActiveSupport::TestCase
 
   should "unsuspend a user when suspend is false" do
     user = mock
-    user.expects(:unsuspend)
+    user.expects(:unsuspend).returns(true)
 
     suspension = Suspension.new(suspend: false, user:)
 
     suspension.save!
+  end
+
+  should "raise without logging or pushing when the user could not be suspended" do
+    user = create(:user)
+    user.update_column(:name, "")
+    EventLog.expects(:record_event).never
+    PermissionUpdater.expects(:perform_on).never
+    ReauthEnforcer.expects(:perform_on).never
+    suspension = Suspension.new(suspend: true, reason_for_suspension: "foreign intelligence asset", user:)
+
+    error = assert_raises(ActiveRecord::RecordInvalid) { suspension.save! }
+
+    assert_match(/Name can.t be blank/, error.message)
+    assert_not user.reload.suspended?
   end
 
   should "log unsuspend events" do
