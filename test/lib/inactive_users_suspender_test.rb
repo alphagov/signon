@@ -2,6 +2,7 @@ require "test_helper"
 
 class InactiveUsersSuspenderTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
+  include ActionMailer::TestHelper
 
   test "suspends users who have not logged-in for more than suspension threshold days" do
     inactive_user = create(:user, current_sign_in_at: 46.days.ago)
@@ -75,7 +76,7 @@ class InactiveUsersSuspenderTest < ActiveSupport::TestCase
     users = create_list(:user, 2, current_sign_in_at: 46.days.ago)
 
     mailer = mock
-    mailer.expects(:deliver_now).returns(true).twice
+    mailer.expects(:deliver_later).returns(true).twice
     users.each do |user|
       UserMailer.expects(:suspension_notification)
         .with(responds_with(:email, user.email))
@@ -107,5 +108,19 @@ class InactiveUsersSuspenderTest < ActiveSupport::TestCase
     InactiveUsersSuspender.new.suspend
 
     assert inactive_user.authorisations.all?(&:revoked?)
+  end
+
+  test "stops with an error and leaves the user unsuspended when an authorisation cannot be revoked" do
+    inactive_user = create(:user, current_sign_in_at: 46.days.ago)
+    access_token = create(:access_token, resource_owner_id: inactive_user.id)
+    Doorkeeper::AccessToken.any_instance.stubs(:revoke).returns(false)
+
+    error = assert_raises(InactiveUsersSuspender::Failure) { InactiveUsersSuspender.new.suspend }
+
+    assert_equal ActiveRecord::RecordNotSaved, error.cause.class
+    assert_match(/user #{inactive_user.id} - ActiveRecord::RecordNotSaved/, error.message)
+    assert_not inactive_user.reload.suspended?
+    assert_not access_token.reload.revoked?
+    assert_no_enqueued_emails
   end
 end
