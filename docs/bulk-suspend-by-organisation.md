@@ -49,13 +49,12 @@ This will suspend all users who belong to that organisation and who are not
 already suspended.
 
 For each user this revokes their API tokens, records an "account suspended in a
-bulk job" event, pushes the change to every application they can sign in to,
-forces them to re-authenticate, and emails them that their account has been
-suspended (queued, so a delay in Notify doesn't hold up the run).
+bulk job" event, pushes the change to their applications (see "Pushes to
+applications" below), forces them to re-authenticate, and emails them that their
+account has been suspended.
 
-This includes the organisation's API users, so any integration using their
-tokens stops working. Users who are already suspended are left alone, and their
-original reason for suspension is kept.
+Users who are already suspended are left alone, and their original reason for
+suspension is kept.
 
 ## Unsuspension
 
@@ -63,20 +62,35 @@ This will unsuspend all users who belong to the given organisation and have been
 suspended for exactly the given reason.
 
 For each user this clears the suspension, resets their password, records an
-"account unsuspended in a bulk job" event, pushes the change to every
-application they can sign in to, and forces them to re-authenticate. Unlike
-suspension, no email is sent.
+"account unsuspended in a bulk job" event, pushes the change to their
+applications (see "Pushes to applications" below), and forces them to
+re-authenticate. Unlike suspension, no email is sent.
 
 Users suspended for any other reason are left suspended. Tokens revoked during
 suspension stay revoked, so API integrations must obtain new tokens, and users
 must use the "forgotten password" flow and sign in within seven days before the
 inactivity rule suspends them again.
 
+## Pushes to applications
+
+For each application the user can sign in to, Signon queues two background jobs:
+one that sends the user's updated details to the application, and one that asks
+it to end the user's session. Like the suspension email, these are queued, so a
+slow Notify or a slow application doesn't hold up the run.
+
+Signon only queues the jobs for applications that have "Send push updates to
+this app" ticked on their page in Signon (it's on by default). The application
+only acts on them if it implements Signon's user update and reauth endpoints,
+which gds-sso provides. A push that fails is retried in the background and
+doesn't stop the run.
+
 ## If a run stops early
 
 Each user's changes are made as one unit: the suspension, the event log entry,
-the pushes to applications, the forced re-authentication and the email only
-count as done when all of them succeed for that user.
+and the queueing of the pushes and the email only count as done when all of them
+succeed for that user. The pushes and the email themselves then run in the
+background, so a failure there is retried on its own. It doesn't roll back the
+suspension.
 
 If anything fails, the task stops at that user, undoes all of their changes,
 and exits non-zero. Users handled before that point are complete. The failing
