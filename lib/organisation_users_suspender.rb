@@ -1,5 +1,22 @@
 class OrganisationUsersSuspender
-  class Failure < StandardError; end
+  class Failure < StandardError
+    attr_reader :processed
+
+    def initialize(message, processed:)
+      @processed = processed
+      super(message)
+    end
+  end
+
+  PAST_TENSE = { suspend: "suspended", unsuspend: "unsuspended" }.freeze
+
+  def self.run(action, slug, reason, io: $stdout)
+    count = from(slug, reason).public_send(action)
+    io.puts "#{count} user(s) #{PAST_TENSE.fetch(action)}"
+  rescue Failure => e
+    io.puts "#{e.processed} user(s) #{PAST_TENSE.fetch(action)} before the failure"
+    raise
+  end
 
   def self.from(slug, reason_for_suspension)
     raise ArgumentError, "Organisation slug required" if slug.blank?
@@ -51,7 +68,7 @@ private
       User.transaction { yield user }
       processed += 1
     rescue StandardError => e
-      raise Failure, "user #{user.id} - #{e.class}: #{e.message}"
+      raise Failure.new("user #{user.id} - #{e.class}: #{e.message}", processed:)
     end
 
     processed

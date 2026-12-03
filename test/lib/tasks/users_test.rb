@@ -93,6 +93,48 @@ class UsersTaskTest < ActiveSupport::TestCase
     end
   end
 
+  context "#suspend_inactive" do
+    setup do
+      @task = Rake::Task["users:suspend_inactive"]
+      VolatileLock.any_instance.stubs(:obtained?).returns(true)
+    end
+
+    teardown do
+      @task.reenable
+    end
+
+    should "delegate to InactiveUsersSuspender and report the count" do
+      InactiveUsersSuspender.expects(:new).returns(stub(suspend: 3))
+
+      stdout, = capture_io { @task.invoke }
+
+      assert_match(/3 user\(s\) suspended because they had not logged in for more than/, stdout)
+    end
+
+    should "surface a failure from the suspender" do
+      user = create(:user, current_sign_in_at: 46.days.ago)
+      user.update_column(:name, "")
+
+      error = assert_raises(InactiveUsersSuspender::Failure) { @task.invoke }
+
+      assert_match(/user #{user.id}/, error.message)
+      assert_not user.reload.suspended?
+    end
+
+    should "report how many users were suspended before a failure" do
+      _, b = create_list(:user, 2, current_sign_in_at: 46.days.ago)
+      PermissionUpdater.stubs(:perform_on)
+      PermissionUpdater.stubs(:perform_on).with(b).raises(Redis::CannotConnectError, "connection refused")
+      io = StringIO.new
+
+      assert_raises(InactiveUsersSuspender::Failure) do
+        InactiveUsersSuspender.run(io:)
+      end
+
+      assert_equal "1 user(s) suspended before the failure because they had not logged in for more than 45 days\n", io.string
+    end
+  end
+
   context "#suspend_organisation_users" do
     setup do
       @task = Rake::Task["users:suspend_organisation_users"]
@@ -122,6 +164,19 @@ class UsersTaskTest < ActiveSupport::TestCase
 
       assert_match(/user #{user.id}/, error.message)
       assert_not user.reload.suspended?
+    end
+
+    should "report how many users were suspended before a failure" do
+      _, b = create_list(:user, 2, organisation: @organisation)
+      PermissionUpdater.stubs(:perform_on)
+      PermissionUpdater.stubs(:perform_on).with(b).raises(Redis::CannotConnectError, "connection refused")
+      io = StringIO.new
+
+      assert_raises(OrganisationUsersSuspender::Failure) do
+        OrganisationUsersSuspender.run(:suspend, @organisation.slug, @reason_for_suspension, io:)
+      end
+
+      assert_equal "1 user(s) suspended before the failure\n", io.string
     end
 
     should "not delegate when no organisation matches the slug" do
@@ -161,6 +216,19 @@ class UsersTaskTest < ActiveSupport::TestCase
 
       assert_match(/user #{user.id}/, error.message)
       assert user.reload.suspended?
+    end
+
+    should "report how many users were unsuspended before a failure" do
+      _, b = create_list(:suspended_user, 2, organisation: @organisation, reason_for_suspension: @reason_for_suspension)
+      PermissionUpdater.stubs(:perform_on)
+      PermissionUpdater.stubs(:perform_on).with(b).raises(Redis::CannotConnectError, "connection refused")
+      io = StringIO.new
+
+      assert_raises(OrganisationUsersSuspender::Failure) do
+        OrganisationUsersSuspender.run(:unsuspend, @organisation.slug, @reason_for_suspension, io:)
+      end
+
+      assert_equal "1 user(s) unsuspended before the failure\n", io.string
     end
 
     should "not delegate when no organisation matches the slug" do

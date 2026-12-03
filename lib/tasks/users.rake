@@ -18,10 +18,7 @@ namespace :users do
   task suspend_inactive: :environment do
     include VolatileLock::DSL
 
-    with_lock("signon:users:suspend_inactive") do
-      count = InactiveUsersSuspender.new.suspend
-      puts "#{count} users were suspended because they had not logged in since #{User::SUSPENSION_THRESHOLD_PERIOD.inspect}"
-    end
+    with_lock("signon:users:suspend_inactive") { InactiveUsersSuspender.run }
   end
 
   desc "Suspend a user's access to the site (specify email in environment)"
@@ -48,16 +45,12 @@ namespace :users do
 
   desc "Suspend a given organisation's users for a given reason"
   task :suspend_organisation_users, %i[org_slug reason] => :environment do |_t, args|
-    count = OrganisationUsersSuspender.from(args.org_slug, args.reason).suspend
-
-    puts "#{count} user(s) suspended"
+    OrganisationUsersSuspender.run(:suspend, args.org_slug, args.reason)
   end
 
   desc "Unsuspend a given organisation's users, who were suspended for a given reason"
   task :unsuspend_organisation_users, %i[org_slug reason] => :environment do |_t, args|
-    count = OrganisationUsersSuspender.from(args.org_slug, args.reason).unsuspend
-
-    puts "#{count} user(s) unsuspended"
+    OrganisationUsersSuspender.run(:unsuspend, args.org_slug, args.reason)
   end
 
   desc "Push user permission information to applications used by the user"
