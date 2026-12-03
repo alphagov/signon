@@ -10,7 +10,7 @@ module UsersWithAccessHelper
 
     link = link_to(user.name, edit_user_path(user), class: "govuk-link")
 
-    [link, status].compact.join(" ").html_safe
+    safe_join([link, status].compact, " ")
   end
 
   def user_name_format(user)

@@ -29,6 +29,12 @@ class UsersWithAccessHelperTest < ActionView::TestCase
     assert_equal '<a class="govuk-link" href="/users/1/edit">User Name</a> (access locked)', formatted_user_name(user)
   end
 
+  test "formatted_user_name escapes the user's name" do
+    user = build(:user, id: 1, name: "<b>User</b>")
+
+    assert_equal '<a class="govuk-link" href="/users/1/edit">&lt;b&gt;User&lt;/b&gt;</a>', formatted_user_name(user)
+  end
+
   test "user_name_format is blank for usable accounts" do
     user = build(:user)
     user.stubs(:unusable_account?).returns(false)

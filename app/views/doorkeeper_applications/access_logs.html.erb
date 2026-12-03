@@ -66,7 +66,7 @@
 
       [
         { text: formatted_date(log), format: "event-log-date" },
-        { text: "#{formatted_message(log)} for #{link_to(log.user.name, log.user, class: "govuk-link")}".html_safe },
+        { text: safe_join([formatted_message(log), "for", link_to(log.user.name, log.user, class: "govuk-link")], " ") },
       ]
     end.compact
   } %>

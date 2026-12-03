@@ -93,6 +93,16 @@ class TwoStepVerificationExemptionsControllerTest < ActionController::TestCase
       assert_not_authorised
       assert_nil user.reason_for_2sv_exemption
     end
+
+    should "escape the user's name in the page heading" do
+      user = create(:user, name: "<script>alert(1)</script>", organisation: create(:organisation))
+      sign_in create(:superadmin_user, organisation: @gds)
+
+      get :edit, params: { id: user.id }
+
+      assert_select "h1 script", count: 0
+      assert_select "h1", text: /Exempt <script>alert\(1\)<\/script> from 2-step verification/
+    end
   end
 
   context "non-gds users" do
