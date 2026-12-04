@@ -115,6 +115,18 @@ require "capybara/rails"
 # Capybara because it starts the web server in a thread.
 ActiveRecord::Base.shared_connection = ActiveRecord::Base.connection
 
+# Reuses one tester for every password strength check, rather than letting
+# `Zxcvbn.test` reload zxcvbn's word lists from disk on every call
+module SharedZxcvbnTester
+  TESTER = Zxcvbn::Tester.new
+
+  def test(password, user_inputs = [])
+    TESTER.test(password, user_inputs)
+  end
+end
+
+Zxcvbn.singleton_class.prepend(SharedZxcvbnTester)
+
 class ActionDispatch::IntegrationTest
   include Capybara::DSL
   include UserHelpers
