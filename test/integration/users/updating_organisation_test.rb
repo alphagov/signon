@@ -57,8 +57,8 @@ class Users::UpdatingOrganisationTest < ActionDispatch::IntegrationTest
       autocomplete_helper.select_autocomplete_option("Postage")
       click_button "Change organisation"
 
-      assert_current_url edit_user_path(user)
       assert page.has_text? "Updated user #{user.email} successfully"
+      assert_current_url edit_user_path(user)
       assert_equal "Postage", user.reload.organisation_name
     end
   end

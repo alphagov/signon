@@ -54,8 +54,8 @@ class Account::UpdatingOrganisationTest < ActionDispatch::IntegrationTest
       autocomplete_helper.select_autocomplete_option("Postage")
       click_button "Change organisation"
 
-      assert_current_url account_path
       assert page.has_text? "Your organisation is now Postage"
+      assert_current_url account_path
 
       visit edit_account_organisation_path
 
