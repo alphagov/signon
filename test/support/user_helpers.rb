@@ -20,6 +20,8 @@ module UserHelpers
       end
     end
 
+    has_link?("Sign out")
+
     true
   end
 
