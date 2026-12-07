@@ -59,8 +59,8 @@ class UpdatingPermissionsForAppsWithManyPermissionsTest < ActionDispatch::Integr
             autocomplete_helper.select_autocomplete_option(@new_permission_to_grant.name)
             click_button "Add and finish"
 
-            assert @grantee.has_permission?(@new_permission_to_grant)
             assert_flash_content([@new_permission_to_grant.name, @existing_permission.name])
+            assert @grantee.has_permission?(@new_permission_to_grant)
             assert @grantee.has_permission?(@existing_permission)
           end
 
@@ -70,14 +70,14 @@ class UpdatingPermissionsForAppsWithManyPermissionsTest < ActionDispatch::Integr
             autocomplete_helper.select_autocomplete_option(@new_permission_to_grant.name)
             click_button "Add"
 
-            assert @grantee.has_permission?(@new_permission_to_grant)
             assert_flash_content("You have successfully added the permission '#{@new_permission_to_grant.name}'.")
+            assert @grantee.has_permission?(@new_permission_to_grant)
 
             autocomplete_helper.select_autocomplete_option(newer_permission_to_grant.name)
             click_button "Add"
 
-            assert @grantee.has_permission?(newer_permission_to_grant)
             assert_flash_content("You have successfully added the permission '#{newer_permission_to_grant.name}'.")
+            assert @grantee.has_permission?(newer_permission_to_grant)
           end
         end
 

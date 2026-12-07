@@ -399,6 +399,7 @@ class InvitingUsersTest < ActionDispatch::IntegrationTest
 
       click_button "Create user and send email"
 
+      assert_flash_content("An invitation email has been sent to h@from.steps.")
       new_user = User.find_by(email: "h@from.steps", role: Roles::Superadmin.name)
       assert_not_nil new_user
       assert_equal new_user.organisation, @organisation
