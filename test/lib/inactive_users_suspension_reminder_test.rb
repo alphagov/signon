@@ -54,6 +54,8 @@ class InactiveUsersSuspensionReminderTest < ActiveSupport::TestCase
 
       @mailer = mock
       @mailer.expects(:deliver_now).raises(Errno::ETIMEDOUT).times(3)
+
+      InactiveUsersSuspensionReminder.any_instance.stubs(:sleep).returns(3)
     end
 
     should "retry twice if there are errors connecting to SES" do
