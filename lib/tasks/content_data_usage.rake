@@ -3,6 +3,8 @@ require "csv"
 namespace :content_data_usage do
   desc "Print CSV counts of internal and external Content Data users (counts only, no personal data)"
   task :report, [:application] => :environment do
+    raise "This report should be run in *staging* (not production)" if ENV["GOVUK_ENVIRONMENT"] == "production"
+
     name = "Content Data"
     application = Doorkeeper::Application.find_by(name: name)
     raise "Couldn't find application: '#{name}'" unless application

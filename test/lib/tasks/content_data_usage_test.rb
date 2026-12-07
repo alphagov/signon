@@ -152,6 +152,13 @@ class ContentDataUsageTaskTest < ActiveSupport::TestCase
     assert_match(/Couldn't find application/, error.message)
   end
 
+  should "raise if run in production" do
+    ClimateControl.modify(GOVUK_ENVIRONMENT: "production") do
+      error = assert_raises(RuntimeError) { run_report }
+      assert_match(/not production/, error.message)
+    end
+  end
+
 private
 
   def user_with_access(**attributes)
