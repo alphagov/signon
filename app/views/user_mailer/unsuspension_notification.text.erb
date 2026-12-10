@@ -1,0 +1,8 @@
+The <%= t('department.name') %> Signon <%= account_name %> for <%= @user.email %> is no longer suspended.
+
+## Sign in again
+
+You need a new password before you can sign in. Choose one here:
+<%= new_user_password_url(protocol: 'https') %>
+
+Sign in within <%= User::UNSUSPENSION_GRACE_PERIOD.inspect %>. If you don't, your account will be suspended again for inactivity.

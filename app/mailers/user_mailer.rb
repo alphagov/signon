@@ -38,6 +38,11 @@ class UserMailer < Devise::Mailer
     view_mail(template_id, to: @user.email, subject: suspension_notification_subject)
   end
 
+  def unsuspension_notification(user)
+    @user = user
+    view_mail(template_id, to: @user.email, subject: unsuspension_notification_subject)
+  end
+
   def notify_reset_password_disallowed_due_to_suspension(user)
     @user = user
     view_mail(template_id, to: @user.email, subject: "Cannot reset password on suspended Signon GOV.UK #{account_name}")
@@ -108,6 +113,10 @@ private
 
   def suspension_notification_subject
     "Your #{app_name} account has been suspended"
+  end
+
+  def unsuspension_notification_subject
+    "Your #{app_name} account has been unsuspended"
   end
 
   def locked_time

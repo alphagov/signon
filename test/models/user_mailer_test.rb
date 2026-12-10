@@ -133,6 +133,30 @@ class UserMailerTest < ActionMailer::TestCase
     end
   end
 
+  context "email a user to notify of unsuspension" do
+    setup do
+      GovukEnvironment.stubs(:current).returns("test")
+      stub_user = stub(name: "User", email: "user@example.com")
+      @email = UserMailer.unsuspension_notification(stub_user)
+    end
+
+    should "say unsuspended in the subject" do
+      assert_includes @email.subject, "unsuspended"
+    end
+
+    should "say 'no longer suspended' in the body" do
+      assert_body_includes "no longer suspended"
+    end
+
+    should "link to the password reset page" do
+      assert_body_includes "/users/password/new"
+    end
+
+    should "say how soon the user must sign in" do
+      assert_body_includes "within #{User::UNSUSPENSION_GRACE_PERIOD.inspect}"
+    end
+  end
+
   context "on a non-production Signon instance" do
     setup do
       GovukEnvironment.stubs(:current).returns("test")
