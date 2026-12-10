@@ -28,7 +28,7 @@ entries.
 Suspend all users of the Department for Education.
 
 ```sh
-bundle exec rake "users:suspend_organisation_users['department-for-education', 'Incident on 2001-02-03']"
+bundle exec rake "users:suspend_organisation_users[department-for-education, Incident on 2001-02-03]"
 ```
 
 **Unsuspend**
@@ -36,7 +36,7 @@ bundle exec rake "users:suspend_organisation_users['department-for-education', '
 Unsuspend the users later by providing the same organisation slug and reason.
 
 ```sh
-bundle exec rake "users:unsuspend_organisation_users['department-for-education', 'Incident on 2001-02-03']"
+bundle exec rake "users:unsuspend_organisation_users[department-for-education, Incident on 2001-02-03]"
 ```
 
 A run that gets to the end prints how many users it changed, e.g.
