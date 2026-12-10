@@ -60,6 +60,9 @@ module Signon
 
     config.active_job.queue_adapter = :sidekiq
 
+    # Pinning the default pre Rails 8.2 behaviour because bulk (un)suspension relies on it
+    config.active_job.enqueue_after_transaction_commit = false
+
     config.action_dispatch.return_only_media_type_on_content_type = true
 
     # Set asset path to be application specific so that we can put all GOV.UK
