@@ -31,15 +31,14 @@ module Devise
         suspended? ? :suspended : super
       end
 
-      # Return value is checked, so don't raise
-      # error on validation failures
-      # rubocop:disable Rails/SaveBang
-      def suspend(reason)
-        update(reason_for_suspension: reason,
-               suspended_at: Time.current)
-        revoke_all_authorisations
+      def suspend(reason_for_suspension)
+        ActiveRecord::Base.transaction do
+          next false unless update(reason_for_suspension:, suspended_at: Time.current)
+
+          revoke_all_authorisations
+          true
+        end
       end
-      # rubocop:enable Rails/SaveBang
 
       def unsuspend
         update(password: SecureRandom.hex,

@@ -88,6 +88,19 @@ class SuspensionsControllerTest < ActionController::TestCase
       assert_template :edit
     end
 
+    should "redisplay the form with the user's errors when the user record cannot be saved" do
+      another_user = create(:user)
+      another_user.update_column(:name, "")
+
+      put :update, params: { id: another_user.id, user: { suspended: "1", reason_for_suspension: "Negligence" } }
+
+      assert_template :edit
+      assert_select ".govuk-error-summary" do
+        assert_select "a", text: "Name can't be blank"
+      end
+      assert_not another_user.reload.suspended?
+    end
+
     should "be able to unsuspend the user" do
       another_user = create(:user, suspended_at: 2.months.ago, reason_for_suspension: "Text left in the box")
       put :update, params: { id: another_user.id, user: { reason_for_suspension: "Text left in the box" } }

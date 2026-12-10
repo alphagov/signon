@@ -551,6 +551,16 @@ class UserTest < ActiveSupport::TestCase
     assert @user.authorisations.all?(&:revoked?)
   end
 
+  test "suspension leaves authorisations alone and returns false when the user cannot be saved" do
+    access_token = create(:access_token, resource_owner_id: @user.id)
+    @user.update_column(:name, "")
+
+    assert_not @user.suspend("Nothing personal")
+
+    assert_not @user.reload.suspended?
+    assert_not access_token.reload.revoked?
+  end
+
   context "#revoke_all_authorisations" do
     should "revokes all `Doorkeeper::AccessToken`s" do
       create(:access_token, resource_owner_id: @user.id)
