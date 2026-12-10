@@ -152,6 +152,30 @@ class OrganisationUsersSuspenderTest < ActiveSupport::TestCase
     assert_enqueued_emails(2) { suspender.suspend }
   end
 
+  test "a second suspension run doesn't change anything with everybody already suspended" do
+    create_list(:user, 2, organisation: @organisation)
+    suspender.suspend
+
+    count = nil
+    assert_no_enqueued_emails { count = suspender.suspend }
+    assert_equal 0, count
+  end
+
+  test "enqueues unsuspension notifications" do
+    create_list(:suspended_user, 2, organisation: @organisation, reason_for_suspension: @reason_for_suspension)
+
+    assert_enqueued_emails(2) { suspender.unsuspend }
+  end
+
+  test "a second unsuspension run doesn't change anything with everybody already unsuspended" do
+    create_list(:suspended_user, 2, organisation: @organisation, reason_for_suspension: @reason_for_suspension)
+    suspender.unsuspend
+
+    count = nil
+    assert_no_enqueued_emails { count = suspender.unsuspend }
+    assert_equal 0, count
+  end
+
   test "syncs permissions with downstream apps to inform them about suspension" do
     user = create(:user, organisation: @organisation)
     PermissionUpdater.expects(:perform_on).with(user)
@@ -174,15 +198,6 @@ class OrganisationUsersSuspenderTest < ActiveSupport::TestCase
     suspender.suspend
 
     assert user.authorisations.all?(&:revoked?)
-  end
-
-  test "a second run is a no-op once everyone is suspended" do
-    create_list(:user, 2, organisation: @organisation)
-    suspender.suspend
-
-    count = nil
-    assert_no_enqueued_emails { count = suspender.suspend }
-    assert_equal 0, count
   end
 
 private

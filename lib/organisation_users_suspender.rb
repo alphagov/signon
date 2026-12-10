@@ -38,7 +38,7 @@ class OrganisationUsersSuspender
 
       PermissionUpdater.perform_on(user)
       ReauthEnforcer.perform_on(user)
-      # TODO: send an email to the user
+      UserMailer.unsuspension_notification(user).deliver_later
     end
   end
 
