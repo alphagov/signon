@@ -15,17 +15,18 @@ class Suspension
   def save
     return false unless valid?
 
-    ActiveRecord::Base.transaction do
-      if suspend
-        user.suspend(reason_for_suspension) or raise ActiveRecord::RecordInvalid, user
-      else
-        user.unsuspend or raise ActiveRecord::RecordInvalid, user
-      end
+    saved = ActiveRecord::Base.transaction do
+      persisted = suspend ? user.suspend(reason_for_suspension) : user.unsuspend
+      next false unless persisted
 
       EventLog.record_event(user, action, initiator:, ip_address:)
       PermissionUpdater.perform_on(user)
       ReauthEnforcer.perform_on(user)
+      true
     end
+
+    user.errors.each { |e| errors.add(e.attribute, e.message) } unless saved
+    saved
   end
   alias_method :save!, :save
 

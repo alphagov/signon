@@ -50,7 +50,7 @@ class SuspensionTest < ActiveSupport::TestCase
     suspension.save!
   end
 
-  should "raise without logging or pushing when the user could not be suspended" do
+  should "return false without logging or pushing when the user could not be suspended" do
     user = create(:user)
     user.update_column(:name, "")
     EventLog.expects(:record_event).never
@@ -58,9 +58,9 @@ class SuspensionTest < ActiveSupport::TestCase
     ReauthEnforcer.expects(:perform_on).never
     suspension = Suspension.new(suspend: true, reason_for_suspension: "foreign intelligence asset", user:)
 
-    error = assert_raises(ActiveRecord::RecordInvalid) { suspension.save! }
+    assert_not suspension.save
 
-    assert_match(/Name can.t be blank/, error.message)
+    assert_includes suspension.errors.full_messages, "Name can't be blank"
     assert_not user.reload.suspended?
   end
 
