@@ -46,6 +46,20 @@ namespace :users do
     puts "User account unsuspended"
   end
 
+  desc "Suspend a given organisation's users for a given reason"
+  task :suspend_organisation_users, %i[org_slug reason] => :environment do |_t, args|
+    count = OrganisationUsersSuspender.from(args.org_slug, args.reason).suspend
+
+    puts "#{count} user(s) suspended"
+  end
+
+  desc "Unsuspend a given organisation's users, who were suspended for a given reason"
+  task :unsuspend_organisation_users, %i[org_slug reason] => :environment do |_t, args|
+    count = OrganisationUsersSuspender.from(args.org_slug, args.reason).unsuspend
+
+    puts "#{count} user(s) unsuspended"
+  end
+
   desc "Push user permission information to applications used by the user"
   task push_permissions: :environment do
     User.find_each { |user| PermissionUpdater.perform_on(user) }
