@@ -1,27 +1,38 @@
 class InactiveUsersSuspender
-  class Failure < StandardError; end
+  class Failure < StandardError
+    attr_reader :processed
+
+    def initialize(message, processed:)
+      @processed = processed
+      super(message)
+    end
+  end
+
+  def self.run(io: $stdout)
+    count = new.suspend
+    io.puts "#{count} user(s) suspended because they had not logged in for more than #{User::SUSPENSION_THRESHOLD_PERIOD.inspect}"
+  rescue Failure => e
+    io.puts "#{e.processed} user(s) suspended before the failure because they had not logged in for more than #{User::SUSPENSION_THRESHOLD_PERIOD.inspect}"
+    raise
+  end
 
   def suspend
     count = 0
 
     inactive_users.find_each do |user|
       User.transaction do
-        user.suspended_at = Time.current
-        user.reason_for_suspension = reason
-        user.save!(validate: false)
+        user.suspend(reason) or raise ActiveRecord::RecordInvalid, user
 
-        user.revoke_all_authorisations
+        EventLog.record_event(user, EventLog::ACCOUNT_AUTOSUSPENDED)
 
         PermissionUpdater.perform_on(user)
         ReauthEnforcer.perform_on(user)
-
-        EventLog.record_event(user, EventLog::ACCOUNT_AUTOSUSPENDED)
         UserMailer.suspension_notification(user).deliver_later
       end
 
       count += 1
     rescue StandardError => e
-      raise Failure, "user #{user.id} - #{e.class}: #{e.message}"
+      raise Failure.new("user #{user.id} - #{e.class}: #{e.message}", processed: count)
     end
 
     count
