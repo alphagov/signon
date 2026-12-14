@@ -124,6 +124,19 @@ class UsersTaskTest < ActiveSupport::TestCase
       assert_not user.reload.suspended?
     end
 
+    should "report how many users were suspended before a failure" do
+      _, b = create_list(:user, 2, organisation: @organisation)
+      PermissionUpdater.stubs(:perform_on)
+      PermissionUpdater.stubs(:perform_on).with(b).raises(Redis::CannotConnectError, "connection refused")
+      io = StringIO.new
+
+      assert_raises(OrganisationUsersSuspender::Failure) do
+        OrganisationUsersSuspender.run(:suspend, @organisation.slug, @reason_for_suspension, io:)
+      end
+
+      assert_equal "1 user(s) suspended before the failure\n", io.string
+    end
+
     should "not delegate when no organisation matches the slug" do
       OrganisationUsersSuspender.expects(:new).never
 
@@ -161,6 +174,19 @@ class UsersTaskTest < ActiveSupport::TestCase
 
       assert_match(/user #{user.id}/, error.message)
       assert user.reload.suspended?
+    end
+
+    should "report how many users were unsuspended before a failure" do
+      _, b = create_list(:suspended_user, 2, organisation: @organisation, reason_for_suspension: @reason_for_suspension)
+      PermissionUpdater.stubs(:perform_on)
+      PermissionUpdater.stubs(:perform_on).with(b).raises(Redis::CannotConnectError, "connection refused")
+      io = StringIO.new
+
+      assert_raises(OrganisationUsersSuspender::Failure) do
+        OrganisationUsersSuspender.run(:unsuspend, @organisation.slug, @reason_for_suspension, io:)
+      end
+
+      assert_equal "1 user(s) unsuspended before the failure\n", io.string
     end
 
     should "not delegate when no organisation matches the slug" do
