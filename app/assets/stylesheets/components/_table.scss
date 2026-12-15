@@ -1,4 +1,5 @@
-@import "govuk/components/table/table";
+@use "govuk_publishing_components/base" as *;
+@use "govuk/components/table";
 
 $table-border-width: 1px;
 $table-border-colour: govuk-colour("black", $variant: "tint-80");

@@ -1,3 +1,5 @@
+@use "govuk_publishing_components/base" as *;
+
 .user-research-recruitment-banner {
   background-color: $govuk-brand-colour;
   @include govuk-responsive-padding(8, "top");
