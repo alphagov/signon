@@ -1,4 +1,5 @@
-@import "accessible-autocomplete/dist/accessible-autocomplete.min";
+@use "accessible-autocomplete/dist/accessible-autocomplete.min.css";
+@use "govuk_publishing_components/base" as *;
 
 .autocomplete__wrapper * {
   // The styles for the dropdown arrow set the z-index to -1, which place it

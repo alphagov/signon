@@ -1,12 +1,15 @@
-$govuk-page-width: 1140px;
-
-@import "govuk_publishing_components/all-components";
-@import "user_research_recruitment_banner";
+@use "govuk_publishing_components/base" as * with(
+  $govuk-page-width: 1140px
+);
+@use "govuk_publishing_components/core";
+@use "govuk_publishing_components/lib";
+@use "govuk_publishing_components/all-components";
 
 // Components from this application
-@import "components/accessible-autocomplete";
-@import "components/contact-details";
-@import "components/table";
+@use "user_research_recruitment_banner";
+@use "components/accessible-autocomplete";
+@use "components/contact-details";
+@use "components/table" as table;
 
 $applications-table-actions-gap: 10px;
 
@@ -91,7 +94,7 @@ $applications-table-actions-gap: 10px;
 }
 
 .govuk-table__actions {
-  @include govuk-media-query($until: $vertical-on-smallscreen-breakpoint) {
+  @include govuk-media-query($until: table.$vertical-on-smallscreen-breakpoint) {
     .govuk-button, .govuk-link {
       display: block;
 
@@ -101,7 +104,7 @@ $applications-table-actions-gap: 10px;
     }
   }
 
-  @include govuk-media-query($from: $vertical-on-smallscreen-breakpoint) {
+  @include govuk-media-query($from: table.$vertical-on-smallscreen-breakpoint) {
     display: flex;
     flex-direction: row;
     align-items: center;
