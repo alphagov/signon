@@ -24,28 +24,6 @@ namespace :users do
     end
   end
 
-  desc "Suspend a user's access to the site (specify email in environment)"
-  task suspend: :environment do
-    raise "Requires email specified in environment" unless ENV["email"]
-
-    user = User.find_by(email: ENV["email"])
-    raise "Couldn't find user" unless user
-
-    user.suspend
-    puts "User account suspended"
-  end
-
-  desc "Unsuspend a user's access to the site (specify email in environment)"
-  task unsuspend: :environment do
-    raise "Requires email specified in environment" unless ENV["email"]
-
-    user = User.find_by(email: ENV["email"])
-    raise "Couldn't find user" unless user
-
-    user.unsuspend
-    puts "User account unsuspended"
-  end
-
   desc "Push user permission information to applications used by the user"
   task push_permissions: :environment do
     User.find_each { |user| PermissionUpdater.perform_on(user) }
