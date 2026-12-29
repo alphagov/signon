@@ -38,6 +38,9 @@ private
           ip_address: user_ip_address,
           user_agent_string: user_agent,
         )
+        if user.suspended? && user.valid_password?(sign_in_params[:password])
+          EventLog.record_event(user, EventLog::SUSPENDED_ACCOUNT_AUTHENTICATED_LOGIN, ip_address: user_ip_address)
+        end
       else
         EventLog.record_event(
           nil,

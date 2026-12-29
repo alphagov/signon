@@ -159,6 +159,7 @@ class EventLogCreationIntegrationTest < ActionDispatch::IntegrationTest
     signin_with(@user)
 
     assert_equal @user.event_logs.last.entry, EventLog::SUSPENDED_ACCOUNT_AUTHENTICATED_LOGIN
+    assert_equal "127.0.0.1", @user.event_logs.last.ip_address_string
   end
 
   test "record user unsuspension along with event initiator" do

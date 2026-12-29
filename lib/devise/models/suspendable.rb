@@ -17,12 +17,7 @@ module Devise
       # Overrides Devise::Models::Authenticatable#active_for_authentication?
       # See https://www.rubydoc.info/github/plataformatec/devise/Devise/Models/Authenticatable
       def active_for_authentication?
-        if super
-          return true unless suspended?
-
-          EventLog.record_event(self, EventLog::SUSPENDED_ACCOUNT_AUTHENTICATED_LOGIN)
-        end
-        false
+        super && !suspended?
       end
 
       # Overrides Devise::Models::Authenticatable#inactive_message
