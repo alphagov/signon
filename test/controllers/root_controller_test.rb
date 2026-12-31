@@ -22,6 +22,21 @@ class RootControllerTest < ActionController::TestCase
     assert_equal "200", response.code
   end
 
+  test "visiting root#index with a pending 2SV step redirects HTML requests to the 2SV page" do
+    sign_in create(:user), passed_mfa: false
+    request.headers["Accept"] = "text/html"
+    get :index
+    assert_redirected_to new_two_step_verification_session_path
+  end
+
+  test "visiting root#index with a pending 2SV step responds 401 to non-HTML requests without rendering the page" do
+    sign_in create(:user), passed_mfa: false
+    request.headers["Accept"] = "application/json"
+    get :index
+    assert_response :unauthorized
+    assert response.body.blank?
+  end
+
   test "root#index should strip sensitive query parameters from analytics" do
     sign_in create(:user)
     get :index

@@ -18,7 +18,7 @@ private
       session["user_return_to"] = request.original_fullpath if request.get?
       redirect_to new_two_step_verification_session_path
     else
-      render nothing: true, status: :unauthorized
+      head :unauthorized
     end
   end
 
